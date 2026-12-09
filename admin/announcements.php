@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             log_activity('Published announcement', $title);
             flash('success', 'Announcement published.');
         } elseif ($action === 'toggle') {
-            db()->prepare('UPDATE announcements SET is_published = NOT is_published WHERE id = ?')->execute([$id]);
+            db()->prepare('UPDATE announcements SET is_published = 1 - is_published WHERE id = ?')->execute([$id]);
             flash('success', 'Announcement status updated.');
         } elseif ($action === 'delete') {
             db()->prepare('DELETE FROM announcements WHERE id = ?')->execute([$id]);

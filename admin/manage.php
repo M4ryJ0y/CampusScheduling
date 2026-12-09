@@ -59,10 +59,10 @@ $error = '';
 function field_options(string $entity, string $field): array
 {
     if ($field === 'course_id') {
-        return db()->query('SELECT id, CONCAT(code, " · ", name) AS label FROM courses ORDER BY code')->fetchAll();
+        return db()->query("SELECT id, CONCAT(code, ' · ', name) AS label FROM courses ORDER BY code")->fetchAll();
     }
     if ($field === 'section_id') {
-        return db()->query('SELECT s.id, CONCAT(c.code, " · Year ", s.year_level, " / ", s.name) AS label FROM sections s JOIN courses c ON c.id = s.course_id ORDER BY c.code, s.year_level, s.name')->fetchAll();
+        return db()->query("SELECT s.id, CONCAT(c.code, ' · Year ', s.year_level, ' / ', s.name) AS label FROM sections s JOIN courses c ON c.id = s.course_id ORDER BY c.code, s.year_level, s.name")->fetchAll();
     }
     if ($field === 'room_type') {
         return array_map(static fn(string $value): array => ['id' => $value, 'label' => $value], ['Classroom', 'Laboratory', 'Lecture Hall', 'Other']);
@@ -121,8 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $assignments = array_map(static fn($field): string => $field . ' = ?', array_keys($profileData));
                 $pdo->prepare('UPDATE ' . $profile . ' SET ' . implode(', ', $assignments) . ' WHERE id = ?')->execute([...array_values($profileData), $id]);
             } else {
-                $pdo->prepare('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)')->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $entity === 'faculty' ? 'faculty' : 'student']);
-                $userId = (int) $pdo->lastInsertId();
+                $userInsert = $pdo->prepare('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?) RETURNING id');
+                $userInsert->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $entity === 'faculty' ? 'faculty' : 'student']);
+                $userId = (int) $userInsert->fetchColumn();
                 $fields = array_merge(['user_id' => $userId], $profileData);
                 $pdo->prepare('INSERT INTO ' . $profile . ' (' . implode(', ', array_keys($fields)) . ') VALUES (' . implode(', ', array_fill(0, count($fields), '?')) . ')')->execute(array_values($fields));
             }

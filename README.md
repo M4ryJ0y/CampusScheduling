@@ -1,27 +1,33 @@
 # Campus Scheduling System
 
-Native PHP and MySQL application for managing campus users, academic offerings, classrooms, schedules, conflicts, and reports. Designed for XAMPP; no framework or build step is required.
+Native PHP and PostgreSQL application for managing campus users, academic offerings, classrooms, schedules, conflicts, and reports.
 
 ## Requirements
 
-- XAMPP with PHP 8.1+ and MySQL/MariaDB
-- PHP extensions `pdo_mysql` and `mbstring` enabled
-- A browser with internet access for Bootstrap and Font Awesome CDN assets
+- PHP 8.1+ with `PDO_PGSQL` and `mbstring`
+- PostgreSQL 14+ or a Neon database
+- A web server such as Apache; the included Dockerfile is configured for Render
 
-## Install on XAMPP
+## Database setup
 
-1. Start Apache and MySQL in the XAMPP Control Panel.
-2. Copy this project folder to `C:\xampp\htdocs\campus_scheduling`.
-3. Open phpMyAdmin at `http://localhost/phpmyadmin/` and import `database/campus_scheduling_db.sql`.
-4. Confirm the connection values in `config/database.php` (XAMPP defaults are `root` with an empty password).
-5. Visit `http://localhost/campus_scheduling/`. On first run, the setup page creates the initial administrator using a password you choose (minimum 10 characters).
-6. Sign in at `http://localhost/campus_scheduling/auth/login.php`, then remove `setup.php` from the web root.
+The schema file creates the tables and inserts the starter courses, section, subject, rooms, academic year, and semesters. It is safe to run again; existing starter rows are not duplicated.
 
-The SQL file adds a small starter set of courses, a section, a subject, rooms, academic year, and semesters. No user passwords are stored in SQL; the initial admin password is hashed with PHP `password_hash()` during setup.
+1. Create a PostgreSQL database in Neon.
+2. Open the Neon SQL Editor and run [`database/campus_scheduling_db.sql`](database/campus_scheduling_db.sql).
+3. Configure `DATABASE_URL` with the PostgreSQL connection string from Neon. Keep this value private and do not commit it.
 
-## Security and operations
+For a local PostgreSQL server, the app also accepts `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, and `PGSSLMODE` environment variables. Defaults are `127.0.0.1:5432`, database `campus_scheduling_db`, user `postgres`, and SSL mode `prefer`.
 
-Forms use session-backed CSRF tokens, database operations use PDO prepared statements, output is escaped, and protected pages enforce account roles. Use HTTPS and a non-root MySQL account for any deployment beyond a local development machine. Back up the database before importing an updated schema.
+## Deploy on Render
+
+Vercel does not natively run this PHP application. This repository includes a Dockerfile and Render Blueprint for deploying the PHP app on Render while using Neon for PostgreSQL.
+
+1. Create the Neon database and run the SQL schema as described above.
+2. In Render, create a Blueprint from this GitHub repository and deploy the `campus-scheduling` web service.
+3. Set the Render service's `DATABASE_URL` environment variable to the Neon connection string. Use the SSL-enabled URL (`sslmode=require`).
+4. Open your deployed site and visit `/setup.php` to create the first administrator. The installer locks itself after an administrator exists; remove `setup.php` from the deployment and redeploy after setup.
+
+Only the schema and starter data are included here; records from a local MySQL database are not migrated automatically.
 
 ## Included workflows
 
@@ -30,5 +36,3 @@ Forms use session-backed CSRF tokens, database operations use PDO prepared state
 - Faculty: view personal daily, weekly, and monthly timetables and published announcements.
 - Students: view their section timetable or search and download class schedules by course, year level, section, academic year, and semester.
 - Reports: download CSV files for faculty loads, room utilization, and class schedules. Use the browser print dialog's “Save as PDF” destination for printable reports and timetables.
-
-The first administrator is created through the one-time setup page rather than a shared hard-coded password. Set a unique password during setup and remove `setup.php` after signing in.

@@ -8,7 +8,7 @@ $counts = [
     'Subjects' => (int) db()->query('SELECT COUNT(*) FROM subjects')->fetchColumn(),
     'Scheduled classes' => (int) db()->query('SELECT COUNT(*) FROM schedules')->fetchColumn(),
 ];
-$availableRooms = (int) db()->query("SELECT COUNT(*) FROM classrooms r WHERE r.is_active = 1 AND NOT EXISTS (SELECT 1 FROM schedules s WHERE s.classroom_id = r.id AND s.day_of_week = DAYNAME(CURDATE()) AND CURTIME() >= s.start_time AND CURTIME() < s.end_time)")->fetchColumn();
+$availableRooms = (int) db()->query("SELECT COUNT(*) FROM classrooms r WHERE r.is_active = 1 AND NOT EXISTS (SELECT 1 FROM schedules s WHERE s.classroom_id = r.id AND s.day_of_week = TO_CHAR(CURRENT_DATE, 'FMDay') AND LOCALTIME >= s.start_time AND LOCALTIME < s.end_time)")->fetchColumn();
 $conflicts = (int) db()->query("SELECT COUNT(*) FROM schedules a JOIN schedules b ON a.id < b.id AND a.academic_year_id = b.academic_year_id AND a.semester_id = b.semester_id AND a.day_of_week = b.day_of_week AND a.start_time < b.end_time AND a.end_time > b.start_time AND (a.faculty_id = b.faculty_id OR a.classroom_id = b.classroom_id OR a.section_id = b.section_id)")->fetchColumn();
 $activity = db()->query('SELECT a.action, a.details, a.created_at, u.name FROM activity_logs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.created_at DESC LIMIT 8')->fetchAll();
 $max = max(1, max($counts));

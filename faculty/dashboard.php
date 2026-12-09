@@ -7,7 +7,7 @@ $faculty = $query->fetch();
 $classes = 0;
 $hours = 0.0;
 if ($faculty) {
-    $stats = db()->prepare('SELECT COUNT(*) AS classes, COALESCE(SUM(TIME_TO_SEC(TIMEDIFF(end_time, start_time)) / 3600), 0) AS hours FROM schedules s JOIN academic_years ay ON ay.id = s.academic_year_id AND ay.is_current = 1 JOIN semesters sem ON sem.id = s.semester_id AND sem.is_current = 1 WHERE s.faculty_id = ?');
+    $stats = db()->prepare('SELECT COUNT(*) AS classes, COALESCE(SUM(EXTRACT(EPOCH FROM (end_time - start_time)) / 3600), 0) AS hours FROM schedules s JOIN academic_years ay ON ay.id = s.academic_year_id AND ay.is_current = 1 JOIN semesters sem ON sem.id = s.semester_id AND sem.is_current = 1 WHERE s.faculty_id = ?');
     $stats->execute([$faculty['id']]);
     $summary = $stats->fetch();
     $classes = (int) $summary['classes']; $hours = (float) $summary['hours'];

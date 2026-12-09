@@ -4,11 +4,11 @@ require_role('admin');
 $report = (string) ($_GET['export'] ?? '');
 if (in_array($report, ['faculty', 'classrooms', 'schedules'], true)) {
     if ($report === 'faculty') {
-        $rows = db()->query('SELECT u.name AS faculty, f.employee_no, f.department, COUNT(s.id) AS class_count, COALESCE(SUM(TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) / 3600), 0) AS teaching_hours FROM faculty f JOIN users u ON u.id = f.user_id LEFT JOIN schedules s ON s.faculty_id = f.id GROUP BY f.id, u.name, f.employee_no, f.department ORDER BY u.name')->fetchAll();
+        $rows = db()->query('SELECT u.name AS faculty, f.employee_no, f.department, COUNT(s.id) AS class_count, COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600), 0) AS teaching_hours FROM faculty f JOIN users u ON u.id = f.user_id LEFT JOIN schedules s ON s.faculty_id = f.id GROUP BY f.id, u.name, f.employee_no, f.department ORDER BY u.name')->fetchAll();
     } elseif ($report === 'classrooms') {
-        $rows = db()->query('SELECT r.room_code, r.building, r.room_type, r.capacity, COUNT(s.id) AS class_count, COALESCE(SUM(TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) / 3600), 0) AS booked_hours FROM classrooms r LEFT JOIN schedules s ON s.classroom_id = r.id GROUP BY r.id, r.room_code, r.building, r.room_type, r.capacity ORDER BY r.room_code')->fetchAll();
+        $rows = db()->query('SELECT r.room_code, r.building, r.room_type, r.capacity, COUNT(s.id) AS class_count, COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600), 0) AS booked_hours FROM classrooms r LEFT JOIN schedules s ON s.classroom_id = r.id GROUP BY r.id, r.room_code, r.building, r.room_type, r.capacity ORDER BY r.room_code')->fetchAll();
     } else {
-        $rows = db()->query('SELECT ay.label AS academic_year, sem.name AS semester, s.day_of_week, s.start_time, s.end_time, c.code AS course, sec.year_level, sec.name AS section, sub.code AS subject, u.name AS faculty, r.room_code FROM schedules s JOIN academic_years ay ON ay.id = s.academic_year_id JOIN semesters sem ON sem.id = s.semester_id JOIN sections sec ON sec.id = s.section_id JOIN courses c ON c.id = sec.course_id JOIN subjects sub ON sub.id = s.subject_id JOIN faculty f ON f.id = s.faculty_id JOIN users u ON u.id = f.user_id JOIN classrooms r ON r.id = s.classroom_id ORDER BY ay.label, sem.id, FIELD(s.day_of_week, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), s.start_time')->fetchAll();
+        $rows = db()->query("SELECT ay.label AS academic_year, sem.name AS semester, s.day_of_week, s.start_time, s.end_time, c.code AS course, sec.year_level, sec.name AS section, sub.code AS subject, u.name AS faculty, r.room_code FROM schedules s JOIN academic_years ay ON ay.id = s.academic_year_id JOIN semesters sem ON sem.id = s.semester_id JOIN sections sec ON sec.id = s.section_id JOIN courses c ON c.id = sec.course_id JOIN subjects sub ON sub.id = s.subject_id JOIN faculty f ON f.id = s.faculty_id JOIN users u ON u.id = f.user_id JOIN classrooms r ON r.id = s.classroom_id ORDER BY ay.label, sem.id, array_position(ARRAY['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], s.day_of_week), s.start_time")->fetchAll();
     }
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="campus-' . $report . '-report.csv"');
@@ -23,8 +23,8 @@ if (in_array($report, ['faculty', 'classrooms', 'schedules'], true)) {
     fclose($output);
     exit;
 }
-$loads = db()->query('SELECT u.name AS faculty, f.department, COUNT(s.id) AS classes, COALESCE(SUM(TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) / 3600), 0) AS hours FROM faculty f JOIN users u ON u.id = f.user_id LEFT JOIN schedules s ON s.faculty_id = f.id GROUP BY f.id, u.name, f.department ORDER BY u.name')->fetchAll();
-$rooms = db()->query('SELECT r.room_code, r.building, r.room_type, r.capacity, COUNT(s.id) AS classes, COALESCE(SUM(TIME_TO_SEC(TIMEDIFF(s.end_time, s.start_time)) / 3600), 0) AS hours FROM classrooms r LEFT JOIN schedules s ON s.classroom_id = r.id GROUP BY r.id, r.room_code, r.building, r.room_type, r.capacity ORDER BY r.room_code')->fetchAll();
+$loads = db()->query('SELECT u.name AS faculty, f.department, COUNT(s.id) AS classes, COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600), 0) AS hours FROM faculty f JOIN users u ON u.id = f.user_id LEFT JOIN schedules s ON s.faculty_id = f.id GROUP BY f.id, u.name, f.department ORDER BY u.name')->fetchAll();
+$rooms = db()->query('SELECT r.room_code, r.building, r.room_type, r.capacity, COUNT(s.id) AS classes, COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600), 0) AS hours FROM classrooms r LEFT JOIN schedules s ON s.classroom_id = r.id GROUP BY r.id, r.room_code, r.building, r.room_type, r.capacity ORDER BY r.room_code')->fetchAll();
 $pageTitle = 'Reports';
 require __DIR__ . '/../includes/header.php';
 ?>

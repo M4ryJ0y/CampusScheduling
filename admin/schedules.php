@@ -73,8 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $columns = implode(', ', array_keys($values));
             $placeholders = implode(', ', array_fill(0, count($values), '?'));
-            $pdo->prepare('INSERT INTO schedules (' . $columns . ') VALUES (' . $placeholders . ')')->execute(array_values($values));
-            $scheduleId = (int) $pdo->lastInsertId();
+            $insert = $pdo->prepare('INSERT INTO schedules (' . $columns . ') VALUES (' . $placeholders . ') RETURNING id');
+            $insert->execute(array_values($values));
+            $scheduleId = (int) $insert->fetchColumn();
         }
         log_activity($isNew ? 'Added schedule' : 'Updated schedule', 'Schedule #' . $scheduleId);
         flash('success', 'Schedule ' . ($isNew ? 'created' : 'saved') . ' successfully.');
@@ -92,10 +93,10 @@ if ($id) {
 }
 $years = $pdo->query('SELECT id, label FROM academic_years ORDER BY is_current DESC, label DESC')->fetchAll();
 $semesters = $pdo->query('SELECT id, name FROM semesters ORDER BY is_current DESC, id')->fetchAll();
-$sections = $pdo->query('SELECT sec.id, CONCAT(c.code, " · Year ", sec.year_level, " / ", sec.name) AS label FROM sections sec JOIN courses c ON c.id = sec.course_id ORDER BY c.code, sec.year_level, sec.name')->fetchAll();
-$subjects = $pdo->query('SELECT sub.id, CONCAT(sub.code, " · ", sub.name, " (", c.code, " Y", sub.year_level, ")") AS label FROM subjects sub JOIN courses c ON c.id = sub.course_id ORDER BY sub.code')->fetchAll();
-$faculty = $pdo->query('SELECT f.id, CONCAT(u.name, " · ", f.employee_no) AS label FROM faculty f JOIN users u ON u.id = f.user_id WHERE u.is_active = 1 ORDER BY u.name')->fetchAll();
-$rooms = $pdo->query('SELECT id, CONCAT(room_code, " · ", room_type, " · capacity ", capacity) AS label FROM classrooms WHERE is_active = 1 ORDER BY room_code')->fetchAll();
+$sections = $pdo->query("SELECT sec.id, CONCAT(c.code, ' · Year ', sec.year_level, ' / ', sec.name) AS label FROM sections sec JOIN courses c ON c.id = sec.course_id ORDER BY c.code, sec.year_level, sec.name")->fetchAll();
+$subjects = $pdo->query("SELECT sub.id, CONCAT(sub.code, ' · ', sub.name, ' (', c.code, ' Y', sub.year_level, ')') AS label FROM subjects sub JOIN courses c ON c.id = sub.course_id ORDER BY sub.code")->fetchAll();
+$faculty = $pdo->query("SELECT f.id, CONCAT(u.name, ' · ', f.employee_no) AS label FROM faculty f JOIN users u ON u.id = f.user_id WHERE u.is_active = 1 ORDER BY u.name")->fetchAll();
+$rooms = $pdo->query("SELECT id, CONCAT(room_code, ' · ', room_type, ' · capacity ', capacity) AS label FROM classrooms WHERE is_active = 1 ORDER BY room_code")->fetchAll();
 $roomFilterOptions = $pdo->query('SELECT id, room_code FROM classrooms ORDER BY room_code')->fetchAll();
 
 $filters = [
@@ -109,10 +110,10 @@ if ($filters['semester']) { $sql .= ' AND s.semester_id = ?'; $params[] = $filte
 if (in_array($filters['day'], $days, true)) { $sql .= ' AND s.day_of_week = ?'; $params[] = $filters['day']; }
 if ($filters['room']) { $sql .= ' AND s.classroom_id = ?'; $params[] = $filters['room']; }
 if ($filters['q'] !== '') {
-    $sql .= ' AND (c.code LIKE ? OR sec.name LIKE ? OR sub.code LIKE ? OR sub.name LIKE ? OR u.name LIKE ? OR r.room_code LIKE ?)';
+    $sql .= ' AND (c.code ILIKE ? OR sec.name ILIKE ? OR sub.code ILIKE ? OR sub.name ILIKE ? OR u.name ILIKE ? OR r.room_code ILIKE ?)';
     foreach (range(1, 6) as $_) $params[] = '%' . $filters['q'] . '%';
 }
-$sql .= ' ORDER BY FIELD(s.day_of_week, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), s.start_time';
+$sql .= " ORDER BY array_position(ARRAY['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], s.day_of_week), s.start_time";
 $list = $pdo->prepare($sql);
 $list->execute($params);
 $schedules = $list->fetchAll();

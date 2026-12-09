@@ -16,7 +16,7 @@ if ($yearLevel) { $sql .= ' AND sec.year_level = ?'; $params[] = $yearLevel; }
 if ($sectionName !== '') { $sql .= ' AND sec.name = ?'; $params[] = $sectionName; }
 if ($semesterId) { $sql .= ' AND sem.id = ?'; $params[] = $semesterId; }
 if ($academicYearId) { $sql .= ' AND ay.id = ?'; $params[] = $academicYearId; }
-$sql .= ' ORDER BY ay.label DESC, sem.id, FIELD(s.day_of_week, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), s.start_time';
+$sql .= " ORDER BY ay.label DESC, sem.id, array_position(ARRAY['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], s.day_of_week), s.start_time";
 $statement = db()->prepare($sql);
 $statement->execute($params);
 $results = $statement->fetchAll();

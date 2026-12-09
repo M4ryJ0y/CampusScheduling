@@ -20,7 +20,7 @@ try {
         }
     }
 } catch (PDOException $exception) {
-    $error = 'Database is not ready. Import database/campus_scheduling_db.sql and check config/database.php.';
+    $error = 'Database is not ready. Run database/campus_scheduling_db.sql and check the database connection settings.';
 }
 $pageTitle = 'Initial setup';
 require __DIR__ . '/includes/header.php';
