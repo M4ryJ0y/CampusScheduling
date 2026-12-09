@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: campus-scheduling
-    runtime: docker
-    plan: free
-    healthCheckPath: /
-    envVars:
-      - key: DATABASE_URL
-        sync: false

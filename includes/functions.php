@@ -2,13 +2,18 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/database_session_handler.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    $forwardedProto = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
     session_set_cookie_params([
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwardedProto === 'https',
     ]);
+    if (!session_set_save_handler(new DatabaseSessionHandler(), true)) {
+        throw new RuntimeException('Unable to configure database-backed sessions.');
+    }
     session_start();
 }
 

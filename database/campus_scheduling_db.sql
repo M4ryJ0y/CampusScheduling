@@ -124,6 +124,13 @@ CREATE TABLE IF NOT EXISTS announcements (
 );
 CREATE INDEX IF NOT EXISTS idx_announcement_publish ON announcements (is_published, created_at);
 
+CREATE TABLE IF NOT EXISTS app_sessions (
+    session_id VARCHAR(128) PRIMARY KEY,
+    payload TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_app_sessions_updated_at ON app_sessions (updated_at);
+
 INSERT INTO courses (code, name) VALUES ('BSCS', 'Bachelor of Science in Computer Science'), ('BSIT', 'Bachelor of Science in Information Technology') ON CONFLICT (code) DO NOTHING;
 INSERT INTO sections (course_id, year_level, name, student_count)
 SELECT c.id, 1, 'A', 30 FROM courses c WHERE c.code = 'BSCS'
